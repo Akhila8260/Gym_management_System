@@ -32,5 +32,5 @@ public class Trainer {
 
     private boolean isAvailable = true;
 
-    private String imageUrl;
+//    private String imageUrl;
 }

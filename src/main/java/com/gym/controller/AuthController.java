@@ -1,5 +1,6 @@
 package com.gym.controller;
 
+import com.gym.dto.auth.AuthResponse;
 import com.gym.dto.auth.LoginRequest;
 import com.gym.dto.auth.RegisterRequest;
 import com.gym.entity.User;
@@ -24,50 +25,44 @@ public class AuthController {
     private final JwtService jwtService;
     private final GoogleAuthService googleAuthService;
 
-    // ==========================
-    // 🔐 REGISTER
-    // ==========================
+    // ================= REGISTER =================
     @PostMapping("/register")
     public String register(@RequestBody RegisterRequest req) {
         return authService.register(req);
     }
 
-    // ==========================
-    // 🔐 LOGIN (JWT)
-    // ==========================
+    // ================= LOGIN =================
     @PostMapping("/login")
-    public String login(@RequestBody LoginRequest req) {
-        return authService.login(req); // should return JWT
+    public AuthResponse login(@RequestBody LoginRequest req) {
+        return authService.login(req);
     }
 
-    // ==========================
-    // 🔑 FORGOT PASSWORD
-    // ==========================
+    // ================= REFRESH TOKEN =================
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@RequestParam String refreshToken) {
+        return authService.refresh(refreshToken);
+    }
+
+    // ================= FORGOT PASSWORD =================
     @PostMapping("/forgot-password")
-    public String forgotPassword(@RequestParam String email) {
+    public String forgotPassword(@RequestBody String email) {
         return authService.forgotPassword(email);
     }
 
-    // ==========================
-    // 🔁 RESET PASSWORD
-    // ==========================
+    // ================= RESET PASSWORD =================
     @PostMapping("/reset-password")
     public String resetPassword(@RequestParam String token,
                                 @RequestParam String newPassword) {
         return authService.resetPassword(token, newPassword);
     }
 
-    // ==========================
-    // 🔵 GOOGLE LOGIN (IMPORTANT)
-    // ==========================
+    // ================= GOOGLE LOGIN =================
     @PostMapping("/google")
-    public String googleLogin(@RequestParam String email,
-                              @RequestParam String name) {
+    public AuthResponse googleLogin(@RequestParam String email,
+                                    @RequestParam String name) {
 
-        // ✅ Create or fetch user
         User user = googleAuthService.processGoogleLogin(email, name);
 
-        // ✅ Convert to UserDetails (VERY IMPORTANT for roles)
         UserDetails userDetails = new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 "",
@@ -76,16 +71,21 @@ public class AuthController {
                 )
         );
 
-        // ✅ Generate JWT
-        return jwtService.generateToken(userDetails);
+        String accessToken = jwtService.generateToken(userDetails);
+        String refreshToken = jwtService.generateRefreshToken(userDetails);
+
+        return new AuthResponse(accessToken, refreshToken);
     }
+
+    // ================= OTP =================
     @PostMapping("/send-otp")
     public String sendOtp(@RequestParam String email) {
         return authService.generateOtp(email);
     }
 
     @PostMapping("/verify-otp")
-    public String verifyOtp(@RequestParam String email, @RequestParam String otp) {
+    public String verifyOtp(@RequestParam String email,
+                            @RequestParam String otp) {
         return authService.verifyOtp(email, otp);
     }
 }

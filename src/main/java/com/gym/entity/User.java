@@ -34,6 +34,8 @@ public class User {
 
     @Column(unique = true)
     private String email;
+    @Column(name = "phone", length = 15)
+    private String phone;
 
     private String password;
 

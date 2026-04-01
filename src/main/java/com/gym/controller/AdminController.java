@@ -1,6 +1,7 @@
 package com.gym.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -8,22 +9,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
+import com.gym.dto.admin.AdminRegisterRequest;
 import com.gym.entity.Banner;
 import com.gym.entity.Event;
 import com.gym.entity.Gallery;
 import com.gym.entity.Trainer;
-import com.gym.service.AdminSubscriptionService;
-import com.gym.service.AdminUserService;
+import com.gym.service.AdminService;
 import com.gym.service.BannerService;
-import com.gym.service.CloudinaryService;
 import com.gym.service.DashboardService;
 import com.gym.service.EventService;
 import com.gym.service.GalleryService;
-import com.gym.service.SubscriptionService;
 import com.gym.service.TrainerService;
 import com.gym.service.UserService;
 
@@ -44,12 +41,11 @@ public class AdminController {
 	private final GalleryService galleryService;
 	
 	private final DashboardService dashboardService;
+	private final AdminService adminService;
 
-    private final AdminUserService adminUserService;
-    private final AdminSubscriptionService adminSubscriptionService;
-    private final CloudinaryService cloudinaryService;
+//    private final CloudinaryService cloudinaryService;
     private final UserService userService;
-    private final SubscriptionService subscriptionService;
+    
 
     // ===========================
     // 👤 USER MANAGEMENT
@@ -95,10 +91,10 @@ public class AdminController {
     // 📸 IMAGE UPLOAD (Cloudinary)
     // ===========================
 
-    @PostMapping("/upload")
-    public String uploadImage(@RequestParam("file") MultipartFile file) {
-        return cloudinaryService.uploadFile(file);
-    }
+//    @PostMapping("/upload")
+//    public String uploadImage(@RequestParam("file") MultipartFile file) {
+//        return cloudinaryService.uploadFile(file);
+//    }
     
     @PutMapping("/users/toggle/{id}")
     public ResponseEntity<?> toggleUser(@PathVariable Long id) {
@@ -143,6 +139,11 @@ public class AdminController {
 
         return ResponseEntity.ok(userService.assignTrainer(userId, trainerId));
     }
+    @DeleteMapping("/trainers/{id}")
+    public ResponseEntity<?> deleteTrainer(@PathVariable Long id) {
+        return ResponseEntity.ok(trainerService.deleteTrainer(id));
+    }
+    
     
  // CREATE
     @PostMapping("/banners")
@@ -229,6 +230,12 @@ public class AdminController {
     @GetMapping("/dashboard")
     public ResponseEntity<?> dashboard() {
         return ResponseEntity.ok(dashboardService.getStats());
+    }
+    
+    @PostMapping("/register")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createAdmin(@RequestBody AdminRegisterRequest request) {
+        return ResponseEntity.ok(adminService.createAdmin(request));
     }
     
 }

@@ -1,7 +1,11 @@
 package com.gym.service;
 
 import com.gym.entity.Trainer;
+import com.gym.repository.SubscriptionRepository;
 import com.gym.repository.TrainerRepository;
+import com.gym.repository.UserRepository;
+
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +16,9 @@ import java.util.List;
 public class TrainerService {
 
     private final TrainerRepository trainerRepository;
+    private final UserRepository userRepository;
+    
+    private final SubscriptionRepository subscriptionRepository;
 
     // ✅ CREATE
     public Trainer addTrainer(Trainer trainer) {
@@ -40,7 +47,7 @@ public class TrainerService {
         trainer.setExperience(updatedTrainer.getExperience());
         trainer.setPricePerMonth(updatedTrainer.getPricePerMonth());
         trainer.setAvailable(updatedTrainer.isAvailable());
-        trainer.setImageUrl(updatedTrainer.getImageUrl());
+//        trainer.setImageUrl(updatedTrainer.getImageUrl());
 
         return trainerRepository.save(trainer);
     }
@@ -55,4 +62,20 @@ public class TrainerService {
 
         return trainer.isAvailable() ? "Trainer Activated" : "Trainer Deactivated";
     }
+ // ✅ DELETE TRAINER
+    @Transactional
+    public String deleteTrainer(Long id) {
+        Trainer trainer = getTrainerById(id); // check exists
+
+        // STEP 1: remove trainer from users
+        userRepository.removeTrainerFromUsers(id);
+
+        // STEP 2: remove trainer from subscriptions
+        subscriptionRepository.removeTrainerFromSubscriptions(id);
+
+        // STEP 3: delete trainer
+        trainerRepository.delete(trainer);
+
+        return "Trainer deleted successfully";
+    }    
 }
